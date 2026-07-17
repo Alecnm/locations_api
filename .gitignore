@@ -1,0 +1,5 @@
+# Local build artifacts
+locations_api
+*.exe
+*.test
+*.out
