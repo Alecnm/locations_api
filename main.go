@@ -1,7 +1,7 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -12,6 +12,9 @@ import (
 
 //go:embed locations.json
 var locationsJSON []byte
+
+//go:embed openapi.json swagger.html
+var documentationFS embed.FS
 
 type Country struct {
 	ID             int               `json:"id"`
@@ -133,6 +136,10 @@ func (service *api) handler(response http.ResponseWriter, request *http.Request)
 	path := strings.Trim(request.URL.Path, "/")
 	parts := strings.Split(path, "/")
 	switch {
+	case path == "openapi.json":
+		service.openapi(response)
+	case path == "swagger":
+		service.swagger(response)
 	case path == "countries":
 		writeJSON(response, http.StatusOK, service.countryOptions(request.URL.Query().Get("lang")))
 	case len(parts) == 2 && parts[0] == "countries":
@@ -144,6 +151,28 @@ func (service *api) handler(response http.ResponseWriter, request *http.Request)
 	default:
 		writeError(response, http.StatusNotFound, "endpoint not found")
 	}
+}
+
+func (service *api) openapi(response http.ResponseWriter) {
+	contents, err := documentationFS.ReadFile("openapi.json")
+	if err != nil {
+		writeError(response, http.StatusInternalServerError, "OpenAPI document unavailable")
+		return
+	}
+	response.Header().Set("Content-Type", "application/json")
+	response.WriteHeader(http.StatusOK)
+	_, _ = response.Write(contents)
+}
+
+func (service *api) swagger(response http.ResponseWriter) {
+	contents, err := documentationFS.ReadFile("swagger.html")
+	if err != nil {
+		writeError(response, http.StatusInternalServerError, "Swagger page unavailable")
+		return
+	}
+	response.Header().Set("Content-Type", "text/html; charset=utf-8")
+	response.WriteHeader(http.StatusOK)
+	_, _ = response.Write(contents)
 }
 
 func (service *api) country(response http.ResponseWriter, id string) {

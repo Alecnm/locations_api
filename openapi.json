@@ -1,0 +1,158 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Locations API",
+    "description": "Read-only API for countries, states, and cities.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8085"
+    }
+  ],
+  "paths": {
+    "/countries": {
+      "get": {
+        "summary": "List countries",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Translation key, for example en or es.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Country options",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LocationOptions" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/countries/{countryID}": {
+      "get": {
+        "summary": "Get a complete country",
+        "parameters": [
+          { "$ref": "#/components/parameters/CountryID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete country including states and cities",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Country" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/countries/{countryID}/states": {
+      "get": {
+        "summary": "List states for a country",
+        "parameters": [
+          { "$ref": "#/components/parameters/CountryID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "State options",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LocationOptions" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/states/{stateID}/cities": {
+      "get": {
+        "summary": "List cities for a state",
+        "parameters": [
+          { "$ref": "#/components/parameters/StateID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "City options",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LocationOptions" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "CountryID": {
+        "name": "countryID",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      },
+      "StateID": {
+        "name": "stateID",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "integer", "format": "int64" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid ID",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "LocationOption": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" }
+        }
+      },
+      "LocationOptions": {
+        "type": "array",
+        "items": { "$ref": "#/components/schemas/LocationOption" }
+      },
+      "Country": {
+        "type": "object",
+        "description": "Complete country object from locations.json.",
+        "additionalProperties": true
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": { "type": "string" }
+        }
+      }
+    }
+  }
+}

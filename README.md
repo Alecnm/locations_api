@@ -27,6 +27,7 @@ Try the endpoints:
 curl http://localhost:8085/countries
 curl http://localhost:8085/countries/1/states
 curl http://localhost:8085/states/3901/cities
+curl http://localhost:8085/openapi.json
 ```
 
 ## Build a binary
@@ -56,6 +57,22 @@ If the JSON data changes, rebuild the binary.
 ## Endpoints
 
 All endpoints are read-only and use `GET` requests.
+
+### Swagger documentation
+
+Open the interactive API documentation in a browser:
+
+```text
+http://localhost:8085/swagger
+```
+
+The raw OpenAPI document is available at:
+
+```text
+GET /openapi.json
+```
+
+The OpenAPI definition is kept in `openapi.json` and the Swagger UI page in `swagger.html`; both are embedded into the binary. The Swagger UI page loads its interface from a public CDN, while the API itself does not require an external Go dependency for documentation.
 
 ### List countries
 

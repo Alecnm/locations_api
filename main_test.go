@@ -25,6 +25,41 @@ func TestHandlerReturnsCitiesForState(t *testing.T) {
 	}
 }
 
+func TestHandlerReturnsOpenAPIDocument(t *testing.T) {
+	service := newAPI(nil)
+	request := httptest.NewRequest(http.MethodGet, "/openapi.json", nil)
+	response := httptest.NewRecorder()
+	service.handler(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	}
+	var document map[string]any
+	if err := json.Unmarshal(response.Body.Bytes(), &document); err != nil {
+		t.Fatalf("decode OpenAPI document: %v", err)
+	}
+	if document["openapi"] != "3.0.3" {
+		t.Fatalf("expected OpenAPI 3.0.3 document, got %v", document["openapi"])
+	}
+	if response.Header().Get("Content-Type") != "application/json" {
+		t.Fatalf("expected JSON content type, got %s", response.Header().Get("Content-Type"))
+	}
+}
+
+func TestHandlerReturnsSwaggerPage(t *testing.T) {
+	service := newAPI(nil)
+	request := httptest.NewRequest(http.MethodGet, "/swagger", nil)
+	response := httptest.NewRecorder()
+	service.handler(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
+	}
+	if !strings.Contains(response.Body.String(), "SwaggerUIBundle") || !strings.Contains(response.Body.String(), "/openapi.json") {
+		t.Fatalf("expected Swagger UI page, got %s", response.Body.String())
+	}
+}
+
 func TestHandlerReturnsOnlyCountryOptions(t *testing.T) {
 	service := newAPI([]Country{
 		{ID: 1, Name: "Afghanistan", Translations: map[string]string{"es": "Afganistán"}, States: []State{{ID: 10, Name: "Badakhshan"}}},
