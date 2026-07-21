@@ -55,7 +55,7 @@ func TestHandlerReturnsSwaggerPage(t *testing.T) {
 	if response.Code != http.StatusOK {
 		t.Fatalf("expected status %d, got %d", http.StatusOK, response.Code)
 	}
-	if !strings.Contains(response.Body.String(), "SwaggerUIBundle") || !strings.Contains(response.Body.String(), "/openapi.json") {
+	if !strings.Contains(response.Body.String(), "SwaggerUIBundle") || !strings.Contains(response.Body.String(), "window.location.pathname") || !strings.Contains(response.Body.String(), "openapi.json") {
 		t.Fatalf("expected Swagger UI page, got %s", response.Body.String())
 	}
 }

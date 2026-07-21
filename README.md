@@ -74,6 +74,8 @@ GET /openapi.json
 
 The OpenAPI definition is kept in `openapi.json` and the Swagger UI page in `swagger.html`; both are embedded into the binary. The Swagger UI page loads its interface from a public CDN, while the API itself does not require an external Go dependency for documentation.
 
+If the API is deployed behind a reverse proxy under a path prefix, expose both `/swagger` and `/openapi.json` under that same prefix. The Swagger page resolves the OpenAPI URL relative to its deployed path.
+
 ### List countries
 
 ```text
