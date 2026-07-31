@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -86,9 +87,14 @@ type api struct {
 	defaultCountryOptions []LocationOption
 	stateOptionsByID      map[int][]LocationOption
 	cityOptionsByID       map[int][]LocationOption
+	allowedOrigins        map[string]struct{}
 }
 
 func newAPI(countries []Country) *api {
+	return newAPIWithOrigins(countries, nil)
+}
+
+func newAPIWithOrigins(countries []Country, allowedOrigins []string) *api {
 	service := &api{
 		countries:             countries,
 		countriesByID:         make(map[int]Country, len(countries)),
@@ -96,6 +102,10 @@ func newAPI(countries []Country) *api {
 		defaultCountryOptions: make([]LocationOption, 0, len(countries)),
 		stateOptionsByID:      make(map[int][]LocationOption),
 		cityOptionsByID:       make(map[int][]LocationOption),
+		allowedOrigins:        make(map[string]struct{}, len(allowedOrigins)),
+	}
+	for _, origin := range allowedOrigins {
+		service.allowedOrigins[origin] = struct{}{}
 	}
 
 	for _, country := range countries {
@@ -128,6 +138,27 @@ func loadCountries(contents []byte) ([]Country, error) {
 }
 
 func (service *api) handler(response http.ResponseWriter, request *http.Request) {
+	origin := request.Header.Get("Origin")
+	if _, allowed := service.allowedOrigins[origin]; allowed {
+		response.Header().Set("Access-Control-Allow-Origin", origin)
+		response.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		response.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		response.Header().Add("Vary", "Origin")
+	}
+
+	if request.Method == http.MethodOptions {
+		if origin == "" {
+			writeError(response, http.StatusBadRequest, "origin header is required")
+			return
+		}
+		if _, allowed := service.allowedOrigins[origin]; !allowed {
+			writeError(response, http.StatusForbidden, "origin is not allowed")
+			return
+		}
+		response.WriteHeader(http.StatusNoContent)
+		return
+	}
+
 	if request.Method != http.MethodGet {
 		writeError(response, http.StatusMethodNotAllowed, "method not allowed")
 		return
@@ -250,8 +281,20 @@ func main() {
 	}
 
 	service := newAPI(countries)
+	service.allowedOrigins = configuredOrigins(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	http.HandleFunc("/", service.handler)
 	port := ":8085"
 	fmt.Printf("Server is running on port %s\n", port)
 	log.Fatal(http.ListenAndServe(port, nil))
+}
+
+func configuredOrigins(value string) map[string]struct{} {
+	origins := make(map[string]struct{})
+	for _, origin := range strings.Split(value, ",") {
+		origin = strings.TrimSpace(origin)
+		if origin != "" {
+			origins[origin] = struct{}{}
+		}
+	}
+	return origins
 }

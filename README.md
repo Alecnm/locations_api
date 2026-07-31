@@ -21,6 +21,16 @@ The server listens on:
 http://localhost:8085
 ```
 
+### CORS configuration
+
+Browser requests from other origins are disabled unless their exact origin is listed in `CORS_ALLOWED_ORIGINS`. Set the value as a comma-separated list when starting the API:
+
+```bash
+CORS_ALLOWED_ORIGINS="http://localhost:8080,http://127.0.0.1:3000,https://1web4you.com" ./locations_api
+```
+
+Do not include paths such as `/locations_test/`; an origin contains only the scheme, host, and optional port. Do not use `*` when access should be restricted. CORS does not replace authentication or authorization; it only controls which browser origins may read responses.
+
 Try the endpoints:
 
 ```bash

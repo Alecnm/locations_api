@@ -148,3 +148,43 @@ func TestHandlerRejectsInvalidCountryID(t *testing.T) {
 		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, response.Code)
 	}
 }
+
+func TestHandlerAllowsConfiguredOrigin(t *testing.T) {
+	service := newAPIWithOrigins(nil, []string{"http://localhost:8080", "https://1web4you.com"})
+	request := httptest.NewRequest(http.MethodOptions, "/countries", nil)
+	request.Header.Set("Origin", "http://localhost:8080")
+	request.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	response := httptest.NewRecorder()
+	service.handler(response, request)
+
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("expected status %d, got %d", http.StatusNoContent, response.Code)
+	}
+	if response.Header().Get("Access-Control-Allow-Origin") != "http://localhost:8080" {
+		t.Fatalf("expected allowed origin header, got %q", response.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+
+func TestHandlerRejectsUnconfiguredOrigin(t *testing.T) {
+	service := newAPIWithOrigins(nil, []string{"https://1web4you.com"})
+	request := httptest.NewRequest(http.MethodOptions, "/countries", nil)
+	request.Header.Set("Origin", "http://localhost:8080")
+	request.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	response := httptest.NewRecorder()
+	service.handler(response, request)
+
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("expected status %d, got %d", http.StatusForbidden, response.Code)
+	}
+	if response.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("did not expect CORS headers for an unconfigured origin")
+	}
+}
+
+func TestConfiguredOriginsTrimsAndIgnoresEmptyValues(t *testing.T) {
+	origins := configuredOrigins(" http://localhost:8080, ,https://1web4you.com ")
+
+	if len(origins) != 2 {
+		t.Fatalf("expected two configured origins, got %d", len(origins))
+	}
+}
